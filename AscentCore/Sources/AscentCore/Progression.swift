@@ -81,6 +81,12 @@ public enum Progression {
         1 + Int((Double(max(0, xp)) / GameConfig.statXPDivisor).squareRoot())
     }
 
+    /// The stat XP needed to show `value` (the opposite of statValue).
+    public static func statXPNeeded(for value: Int) -> Int {
+        let steps = Double(max(0, value - 1))
+        return Int((steps * steps * GameConfig.statXPDivisor).rounded(.up))
+    }
+
     // MARK: Work and records
 
     /// Work XP for some sets, before the daily cap.

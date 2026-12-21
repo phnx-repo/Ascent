@@ -53,4 +53,12 @@ final class ProgressionTests: XCTestCase {
         let later = T.day(2027, 2, 22)
         XCTAssertEqual(Progression.heroClass(workouts: save.workouts, now: later, calendar: T.calendar), .adventurer)
     }
+
+    func testStatXPNeededMatchesStatValue() {
+        for value in 1...30 {
+            let xp = Progression.statXPNeeded(for: value)
+            XCTAssertEqual(Progression.statValue(xp: xp), value, "value \(value)")
+            if xp > 0 { XCTAssertEqual(Progression.statValue(xp: xp - 1), value - 1, "value \(value)") }
+        }
+    }
 }

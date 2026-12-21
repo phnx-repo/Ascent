@@ -45,6 +45,16 @@ public struct HeroProfile: Codable, Equatable {
         Progression.statValue(xp: statXP[stat.rawValue] ?? 0)
     }
 
+    /// How far a stat is towards its next point, from 0 to 1 (for the little bars).
+    public func statFraction(_ stat: Stat) -> Double {
+        let xp = statXP[stat.rawValue] ?? 0
+        let value = statValue(stat)
+        let thisPoint = Progression.statXPNeeded(for: value)
+        let nextPoint = Progression.statXPNeeded(for: value + 1)
+        guard nextPoint > thisPoint else { return 0 }
+        return min(1, max(0, Double(xp - thisPoint) / Double(nextPoint - thisPoint)))
+    }
+
     mutating func addStatXP(_ stat: Stat, _ amount: Int) {
         statXP[stat.rawValue, default: 0] += max(0, amount)
     }
