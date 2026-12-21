@@ -8,10 +8,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    # Intel Mac: the free ARM Macs ("macos-latest") were too busy to pick up jobs.
-    runs-on: macos-26-intel
-    timeout-minutes: 30
+  # Quick check first on a free Linux machine (a few minutes, no Mac queue).
+  # If the game logic tests fail, the slow Mac build never starts.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -22,6 +23,20 @@ jobs:
             echo "::error::Something that looks like an API key is in the code. Remove it before building."
             exit 1
           fi
+
+      - name: Test game logic
+        working-directory: AscentCore
+        run: |
+          swift --version
+          swift test
+
+  build:
+    needs: test
+    # Intel Mac: the free ARM Macs ("macos-latest") were too busy to pick up jobs.
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
 
       - name: Show tool versions
         run: |

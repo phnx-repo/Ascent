@@ -1,24 +1,11 @@
 import Foundation
 
-/// Everything the app remembers. Saved as one JSON file on the phone.
-/// The backup feature (Phase 2) will use this same format.
-public struct SaveData: Codable, Equatable {
-    /// Bump this when the save format changes, so old saves can be upgraded.
-    public static let currentVersion = 1
-
-    public var version: Int
-    public var hero: HeroProfile?
-
-    public init(hero: HeroProfile? = nil) {
-        self.version = Self.currentVersion
-        self.hero = hero
-    }
-}
-
 public enum SaveError: Error, Equatable {
     /// The save was made by a newer version of the app. We refuse to touch it,
     /// so an older build can never overwrite newer progress.
     case madeByNewerApp(version: Int)
+    /// A backup file that isn't an Ascent backup, or is broken.
+    case notABackup
 }
 
 /// Reads and writes `SaveData` to a file.
@@ -46,7 +33,7 @@ public struct SaveStore {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return SaveData() }
 
         let raw = try Data(contentsOf: fileURL)
-        let saved: SaveData
+        var saved: SaveData
         do {
             saved = try Self.decoder.decode(SaveData.self, from: raw)
         } catch {
@@ -56,6 +43,7 @@ public struct SaveStore {
         guard saved.version <= SaveData.currentVersion else {
             throw SaveError.madeByNewerApp(version: saved.version)
         }
+        saved.version = SaveData.currentVersion // older saves are upgraded on load
         return saved
     }
 
@@ -72,6 +60,36 @@ public struct SaveStore {
         let target = fileURL.deletingLastPathComponent()
             .appendingPathComponent("save-unreadable-\(stamp).json")
         try FileManager.default.moveItem(at: fileURL, to: target)
+    }
+
+    // MARK: Backups
+
+    /// Turns a save into backup file data (the same JSON as the save file).
+    public static func backupData(_ data: SaveData) throws -> Data {
+        try encoder.encode(data)
+    }
+
+    /// Reads a backup file. Throws instead of guessing, so a bad file can never
+    /// replace your progress.
+    public static func readBackup(_ raw: Data) throws -> SaveData {
+        guard var saved = try? decoder.decode(SaveData.self, from: raw), saved.hero != nil else {
+            throw SaveError.notABackup
+        }
+        guard saved.version <= SaveData.currentVersion else {
+            throw SaveError.madeByNewerApp(version: saved.version)
+        }
+        saved.version = SaveData.currentVersion
+        return saved
+    }
+
+    /// Copies the current save next to it as "save-before-<reason>-<time>.json".
+    /// Used before an import replaces everything, as an extra safety net.
+    public func keepCopy(reason: String) throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        let stamp = Int(Date().timeIntervalSince1970)
+        let target = fileURL.deletingLastPathComponent()
+            .appendingPathComponent("save-before-\(reason)-\(stamp).json")
+        try FileManager.default.copyItem(at: fileURL, to: target)
     }
 
     // Dates are written as readable text (for example 2008-12-22T00:00:00Z).

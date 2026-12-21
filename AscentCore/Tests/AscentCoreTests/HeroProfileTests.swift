@@ -13,9 +13,11 @@ final class HeroProfileTests: XCTestCase {
         calendar.date(from: DateComponents(year: year, month: month, day: dayOfMonth))!
     }
 
-    func testNewHeroStartsAtStartingLevel() {
+    func testNewHeroStartsAtLevelOne() {
         let hero = HeroProfile(name: "Zed", birthDate: day(2000, 1, 1))
-        XCTAssertEqual(hero.level, GameConfig.startingLevel)
+        XCTAssertEqual(hero.level, 1)
+        XCTAssertEqual(hero.totalXP, 0)
+        XCTAssertEqual(hero.titleID, Rewards.defaultTitleID)
     }
 
     func testAgeTicksOverOnTheBirthday() {

@@ -48,4 +48,38 @@ final class SaveStoreTests: XCTestCase {
         // The file must still be there, untouched.
         XCTAssertTrue(FileManager.default.fileExists(atPath: store.fileURL.path))
     }
+
+    func testPhaseOneSaveUpgradesWithoutLosingTheHero() throws {
+        // Exactly what build 2 (Phase 1) wrote.
+        let old = #"{"hero":{"birthDate":"2000-01-01T00:00:00Z","name":"Zed"},"version":1}"#
+        try Data(old.utf8).write(to: store.fileURL)
+
+        let loaded = try store.load()
+        XCTAssertEqual(loaded.hero?.name, "Zed")
+        XCTAssertEqual(loaded.hero?.totalXP, 0)
+        XCTAssertEqual(loaded.workouts, [])
+        XCTAssertEqual(loaded.settings, AppSettings())
+    }
+
+    func testBackupRoundTrip() throws {
+        var data = SaveData(hero: HeroProfile(name: "Zed", birthDate: Date(timeIntervalSince1970: 1_200_000_000)))
+        data.workouts = [WorkoutSession(date: Date(timeIntervalSince1970: 1_800_000_000),
+                                        sets: [LoggedSet(exerciseID: "squat", value: 12)], durationSeconds: 600)]
+        let file = try SaveStore.backupData(data)
+        XCTAssertEqual(try SaveStore.readBackup(file), data)
+    }
+
+    func testBackupRejectsJunkAndEmptySaves() {
+        XCTAssertThrowsError(try SaveStore.readBackup(Data("hello".utf8)))
+        // A valid file with no hero would wipe your progress, so it is refused too.
+        XCTAssertThrowsError(try SaveStore.readBackup(Data(#"{"version":2}"#.utf8)))
+    }
+
+    func testKeepCopyLeavesTheOriginal() throws {
+        try store.save(SaveData(hero: HeroProfile(name: "Zed", birthDate: Date(timeIntervalSince1970: 0))))
+        try store.keepCopy(reason: "import")
+        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        XCTAssertTrue(files.contains("save.json"))
+        XCTAssertTrue(files.contains { $0.hasPrefix("save-before-import-") })
+    }
 }
