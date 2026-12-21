@@ -20,16 +20,19 @@ final class AppModel {
     var coachError: String?
 
     init() {
-        do {
-            let store = try SaveStore.inApplicationSupport()
-            self.store = store
-            save = try store.load()
-        } catch SaveError.madeByNewerApp(_) {
-            store = nil
-            loadProblem = "This save was made by a newer version of Ascent. Install the newest build. Your data is safe and untouched."
-        } catch {
-            store = nil
-            loadProblem = "Couldn't open the save file: \(error.localizedDescription)"
+        // `store` is set exactly once. If loading fails, `loadProblem` stops all saving,
+        // so a save we couldn't read is never overwritten.
+        store = try? SaveStore.inApplicationSupport()
+        if let store {
+            do {
+                save = try store.load()
+            } catch SaveError.madeByNewerApp(_) {
+                loadProblem = "This save was made by a newer version of Ascent. Install the newest build. Your data is safe and untouched."
+            } catch {
+                loadProblem = "Couldn't open the save file: \(error.localizedDescription)"
+            }
+        } else {
+            loadProblem = "Couldn't find the app's storage folder."
         }
         refresh()
     }

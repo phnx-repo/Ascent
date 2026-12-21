@@ -63,7 +63,8 @@ struct RewardsView: View {
                 model.update { $0.hero?.titleID = id }
             }
             rewardSection("Avatar emblems", Rewards.gear, milestones, selected: hero?.gearID) { id in
-                model.update { $0.hero?.gearID = ($0.hero?.gearID == id) ? nil : id }
+                let current = model.save.hero?.gearID
+                model.update { $0.hero?.gearID = (current == id) ? nil : id } // tap again to take it off
             }
             rewardSection("Color themes", Rewards.themes, milestones, selected: hero?.themeID) { id in
                 model.update { $0.hero?.themeID = id }
