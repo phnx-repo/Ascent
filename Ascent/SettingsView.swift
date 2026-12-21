@@ -32,7 +32,7 @@ struct SettingsView: View {
             guard case .success(let url) = result else { return }
             switch model.readBackup(at: url) {
             case .success(let backup): pendingRestore = backup
-            case .failure(let message): importError = message
+            case .failure(let problem): importError = problem.message
             }
         }
         .alert("Replace everything with this backup?", isPresented: Binding(

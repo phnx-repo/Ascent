@@ -109,16 +109,16 @@ final class AppModel {
     }
 
     /// Checks a backup file. Returns it if it's good, or an error message.
-    func readBackup(at url: URL) -> Result<SaveData, String> {
+    func readBackup(at url: URL) -> Result<SaveData, BackupProblem> {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        guard let raw = try? Data(contentsOf: url) else { return .failure("Couldn't read that file.") }
+        guard let raw = try? Data(contentsOf: url) else { return .failure(BackupProblem(message: "Couldn't read that file.")) }
         do {
             return .success(try SaveStore.readBackup(raw))
         } catch SaveError.madeByNewerApp(_) {
-            return .failure("That backup is from a newer version of Ascent. Install the newest build first.")
+            return .failure(BackupProblem(message: "That backup is from a newer version of Ascent. Install the newest build first."))
         } catch {
-            return .failure("That file isn't an Ascent backup.")
+            return .failure(BackupProblem(message: "That file isn't an Ascent backup."))
         }
     }
 
@@ -235,6 +235,11 @@ final class AppModel {
     func debugAddXP(_ xp: Int) { update { $0.hero?.totalXP += xp } }
     func debugReset() { update { $0 = SaveData() } }
     #endif
+}
+
+/// Why a backup file couldn't be used, in plain words.
+struct BackupProblem: Error {
+    let message: String
 }
 
 /// Wraps a workout result so a sheet can show it.

@@ -20,6 +20,8 @@ public struct StreakReport: Equatable {
     public var shieldsUsed = 0
     public var shieldsEarned = 0
     public var streakLost = false
+
+    public init() {}
 }
 
 public enum Streak {
