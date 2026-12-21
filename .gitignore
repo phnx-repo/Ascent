@@ -1,0 +1,13 @@
+# Made by tools, rebuilt every time
+Ascent.xcodeproj/
+build/
+.build/
+.swiftpm/
+Payload/
+*.ipa
+xcuserdata/
+.DS_Store
+
+# Personal planning notes: kept on this PC only, not on public GitHub
+docs/
+design/

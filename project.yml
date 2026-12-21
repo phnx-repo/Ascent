@@ -1,0 +1,38 @@
+# XcodeGen recipe for the Xcode project. GitHub turns this into Ascent.xcodeproj,
+# so nothing ever needs clicking in Xcode.
+name: Ascent
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+packages:
+  AscentCore:
+    path: AscentCore
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1" # GitHub replaces this with its build number.
+
+targets:
+  Ascent:
+    type: application
+    platform: iOS
+    sources: [Ascent]
+    dependencies:
+      - package: AscentCore
+    scheme: {}
+    settings:
+      base:
+        # NEVER change this. Re-installs keep your data only if it stays the same.
+        PRODUCT_BUNDLE_IDENTIFIER: com.phnx.ascent
+        TARGETED_DEVICE_FAMILY: "1" # iPhone only
+        # Info.plist is generated from these settings (no file to keep tidy).
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: Ascent
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"

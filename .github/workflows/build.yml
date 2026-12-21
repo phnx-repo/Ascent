@@ -1,0 +1,67 @@
+# Tests the game logic and builds an UNSIGNED Ascent.ipa on a free GitHub Mac.
+# Runs on every push to main, or by hand: Actions > Build > Run workflow.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # Safety net: stop if anything that looks like a Gemini or Groq key got into the code.
+      - name: Check for API keys
+        run: |
+          if grep -rEn --exclude-dir=.git 'AIza[0-9A-Za-z_-]{35}|gsk_[0-9A-Za-z]{20,}' .; then
+            echo "::error::Something that looks like an API key is in the code. Remove it before building."
+            exit 1
+          fi
+
+      - name: Show tool versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      # Game logic tests (XP, levels, saves, ...). The build stops here if any fail.
+      - name: Test game logic
+        working-directory: AscentCore
+        run: swift test
+
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # Build for real iPhones with code signing turned OFF. You sign it yourself later.
+      - name: Build the app
+        run: |
+          xcodebuild build \
+            -project Ascent.xcodeproj \
+            -scheme Ascent \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      # An .ipa is just a zip with the app inside a folder called "Payload".
+      - name: Package Ascent.ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Ascent.app Payload/
+          zip -qry Ascent.ipa Payload
+          ls -lh Ascent.ipa
+
+      - name: Upload Ascent.ipa
+        uses: actions/upload-artifact@v7
+        with:
+          name: Ascent-ipa-build-${{ github.run_number }}
+          path: Ascent.ipa
+          retention-days: 30
